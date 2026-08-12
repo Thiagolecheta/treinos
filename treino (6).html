@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Treino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root{
+    --bg:#15171b;
+    --surface:#1e2126;
+    --surface-2:#262a31;
+    --line:#33383f;
+    --chalk:#ECEAE4;
+    --muted:#8b9098;
+    --brass:#c9a227;
+    --brass-dim:#8a7220;
+    --up:#6fae6f;
+    --down:#e0563a;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(201,162,39,0.06), transparent 40%),
+      var(--bg);
+    color:var(--chalk);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  header{
+    padding:28px 20px 18px;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    background:rgba(21,23,27,0.92);
+    backdrop-filter:blur(6px);
+    z-index:10;
+  }
+  header h1{
+    font-family:'Oswald',sans-serif;
+    font-weight:700;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    font-size:22px;
+    margin:0;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  header h1 .bar{
+    width:22px;height:22px;
+    display:inline-block;
+    background:
+      linear-gradient(var(--brass),var(--brass)) center/100% 6px no-repeat,
+      linear-gradient(var(--chalk),var(--chalk)) center/100% 2px no-repeat;
+    border-radius:2px;
+  }
+  header p{
+    margin:4px 0 0;
+    color:var(--muted);
+    font-size:13px;
+  }
+  main{
+    max-width:520px;
+    margin:0 auto;
+    padding:20px;
+  }
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+    margin-bottom:16px;
+  }
+  label{
+    display:block;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  input{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--chalk);
+    padding:11px 12px;
+    border-radius:8px;
+    font-size:15px;
+    font-family:'Inter',sans-serif;
+  }
+  input:focus{
+    outline:none;
+    border-color:var(--brass-dim);
+  }
+  .row3{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:10px;
+    margin-top:12px;
+  }
+  .numinput input{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:600;
+    text-align:center;
+  }
+  button{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:14px;
+  }
+  .btn-add{
+    width:100%;
+    margin-top:14px;
+    padding:13px;
+    background:var(--brass);
+    color:#1a1a1a;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    font-size:13px;
+  }
+  .btn-add:active{transform:scale(0.99);}
+  .btn-add:disabled{opacity:0.5;cursor:default;}
+
+  .btn-secondary{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    background:transparent;
+    border:1px dashed var(--line);
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    font-size:12px;
+  }
+  .btn-secondary:hover{
+    border-color:var(--brass-dim);
+    color:var(--chalk);
+  }
+
+  #sets-builder{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .set-input-row{
+    display:grid;
+    grid-template-columns:24px 1fr 1fr 28px;
+    align-items:center;
+    gap:8px;
+  }
+  .set-input-row .badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    font-weight:700;
+    color:var(--brass);
+    text-align:center;
+  }
+  .set-input-row input{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:600;
+    text-align:center;
+    padding:9px 6px;
+    font-size:14px;
+  }
+  .set-input-row .row-del{
+    background:none;
+    color:var(--muted);
+    font-size:15px;
+    padding:4px;
+    text-align:center;
+  }
+  .set-input-row .row-del:hover{color:var(--down);}
+  .set-input-row .row-del:disabled{opacity:0.25;cursor:default;}
+
+  .set-input-labels{
+    display:grid;
+    grid-template-columns:24px 1fr 1fr 28px;
+    gap:8px;
+    margin-bottom:2px;
+  }
+  .set-input-labels span{
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--muted);
+    text-align:center;
+  }
+
+  .last-ref{
+    background:var(--surface-2);
+    border:1px dashed var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    margin-top:12px;
+    font-size:13px;
+  }
+  .last-ref .label{
+    color:var(--muted);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    margin-bottom:6px;
+    display:block;
+  }
+  .last-ref .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .last-ref .val-chip{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:600;
+    font-size:12.5px;
+    color:var(--chalk);
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:4px 8px;
+  }
+  .last-ref .val-chip .kg{color:var(--brass);}
+
+  .section-title{
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    font-size:13px;
+    color:var(--muted);
+    margin:26px 0 10px 4px;
+  }
+
+  .chip-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .chip{
+    padding:7px 13px;
+    border-radius:20px;
+    border:1px solid var(--line);
+    background:var(--surface-2);
+    color:var(--muted);
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    user-select:none;
+    transition:all 0.15s ease;
+    white-space:nowrap;
+  }
+  .chip:hover{border-color:var(--brass-dim);}
+  .chip.active{
+    background:var(--brass);
+    border-color:var(--brass);
+    color:#1a1a1a;
+  }
+
+  .cat-tag{
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+    font-weight:700;
+    color:var(--muted);
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:2px 6px;
+    white-space:nowrap;
+  }
+
+  .set-row{
+    display:grid;
+    grid-template-columns:20px 1fr auto auto;
+    grid-template-areas:
+      "num ex detail del"
+      "num cat cat del";
+    align-items:center;
+    gap:4px 10px;
+    padding:12px 6px;
+    border-bottom:1px solid var(--line);
+  }
+  .set-row .set-num{grid-area:num;}
+  .set-row .set-ex{grid-area:ex;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .set-row .cat-tag{grid-area:cat;justify-self:start;}
+  .set-row .set-detail{grid-area:detail;}
+  .set-row .del-btn{grid-area:del;}
+  .set-row:last-child{border-bottom:none;}
+  .set-num{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--brass);
+    font-size:13px;
+    font-weight:700;
+  }
+  .set-ex{
+    font-size:14px;
+    font-weight:500;
+  }
+  .set-detail{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    color:var(--chalk);
+    white-space:nowrap;
+  }
+  .set-detail .kg{color:var(--brass);}
+  .del-btn{
+    background:none;
+    color:var(--muted);
+    font-size:16px;
+    padding:2px 6px;
+  }
+  .del-btn:hover{color:var(--down);}
+
+  .exercise-block{
+    padding:14px 4px;
+    border-bottom:1px solid var(--line);
+  }
+  .exercise-block:first-child{padding-top:2px;}
+  .exercise-block:last-child{border-bottom:none;padding-bottom:2px;}
+  .exercise-block-header{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .exercise-block-name{
+    font-family:'Oswald',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:0.3px;
+  }
+  .exercise-block-date{
+    margin-left:auto;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+  }
+  .mini-set-row{
+    display:grid;
+    grid-template-columns:20px 1fr auto;
+    align-items:center;
+    gap:10px;
+    padding:5px 2px;
+  }
+  .mini-set-row .set-num{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--brass);
+    font-size:12px;
+    font-weight:700;
+  }
+  .mini-set-row .set-detail{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13.5px;
+    color:var(--chalk);
+  }
+  .mini-set-row .set-detail .kg{color:var(--brass);}
+  .mini-set-row .del-btn{
+    background:none;
+    color:var(--muted);
+    font-size:14px;
+    padding:2px 6px;
+  }
+  .mini-set-row .del-btn:hover{color:var(--down);}
+
+  .diff{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    font-weight:700;
+    padding:2px 6px;
+    border-radius:4px;
+  }
+  .diff.up{color:var(--up); background:rgba(111,174,111,0.12);}
+  .diff.down{color:var(--down); background:rgba(224,86,58,0.12);}
+
+  .empty{
+    text-align:center;
+    color:var(--muted);
+    font-size:13px;
+    padding:24px 0;
+  }
+
+  .setup{
+    max-width:480px;
+    margin:60px auto;
+    padding:24px;
+  }
+  .setup h2{font-family:'Oswald',sans-serif;text-transform:uppercase;}
+  .setup textarea, .setup input{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--chalk);
+    padding:10px;
+    border-radius:8px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    margin-bottom:10px;
+  }
+  .setup pre{
+    background:#0e0f12;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:14px;
+    font-size:12px;
+    overflow-x:auto;
+    color:#a8e6a8;
+    line-height:1.6;
+  }
+  .setup .step{margin-bottom:20px;}
+  .setup .step-num{
+    display:inline-block;
+    width:20px;height:20px;
+    background:var(--brass);
+    color:#1a1a1a;
+    border-radius:50%;
+    text-align:center;
+    font-size:12px;
+    font-weight:700;
+    line-height:20px;
+    margin-right:6px;
+  }
+  #toast{
+    position:fixed;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--chalk);
+    padding:10px 18px;
+    border-radius:8px;
+    font-size:13px;
+    opacity:0;
+    transition:all 0.25s ease;
+    pointer-events:none;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div id="setup-screen" class="setup" style="display:none;">
+  <h2>Configurar Supabase</h2>
+  <p style="color:var(--muted);font-size:13px;">Antes de usar, crie a tabela no seu projeto Supabase e cole suas credenciais abaixo.</p>
+
+  <div class="step">
+    <span class="step-num">1</span><strong>Rode isso no SQL Editor do Supabase:</strong>
+<pre>create table workout_logs (
+  id uuid default gen_random_uuid() primary key,
+  exercise text not null,
+  category text not null default 'Outro',
+  weight numeric not null,
+  reps int not null,
+  set_number int not null,
+  created_at timestamptz default now()
+);
+
+alter table workout_logs enable row level security;
+
+create policy "allow all - uso pessoal"
+on workout_logs for all
+using (true)
+with check (true);</pre>
+  </div>
+
+  <div class="step">
+    <span class="step-num">2</span><strong>Cole sua URL e chave anônima</strong>
+    <p style="color:var(--muted);font-size:12px;margin:6px 0;">Em Project Settings → API no painel do Supabase.</p>
+    <label>Project URL</label>
+    <input id="cfg-url" placeholder="https://xxxxx.supabase.co">
+    <label>Anon public key</label>
+    <input id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIs...">
+  </div>
+
+  <button class="btn-add" onclick="saveConfig()">Salvar e continuar</button>
+  <p style="color:var(--muted);font-size:11px;margin-top:14px;">As credenciais ficam salvas só neste arquivo, no seu navegador local (localStorage), e a chave anônima é segura para uso no cliente.</p>
+</div>
+
+<div id="app-screen" style="display:none;">
+  <header>
+    <h1><span class="bar"></span> Registro de Treino</h1>
+    <p>Anote a carga, sem esquecer o que fez da última vez</p>
+  </header>
+
+  <main>
+    <div class="card">
+      <label>Categoria</label>
+      <div id="category-chips" class="chip-row"></div>
+
+      <label style="margin-top:14px;">Exercício</label>
+      <input id="exercise" list="exercise-list" placeholder="Ex: Supino reto" autocomplete="off">
+      <datalist id="exercise-list"></datalist>
+
+      <div id="last-ref-box"></div>
+
+      <div class="section-title" style="margin:18px 0 8px 4px;">Séries</div>
+      <div id="sets-builder"></div>
+      <button type="button" class="btn-secondary" onclick="addSetRow()">+ Adicionar linha</button>
+
+      <button class="btn-add" id="add-btn" onclick="saveExercise()">Salvar exercício</button>
+    </div>
+
+    <div class="section-title">Filtrar por</div>
+    <div id="filter-chips" class="chip-row"></div>
+
+    <div class="section-title">Hoje</div>
+    <div class="card" id="today-list">
+      <div class="empty">Nenhuma série registrada ainda hoje</div>
+    </div>
+
+    <div class="section-title">Histórico recente</div>
+    <div class="card" id="history-list">
+      <div class="empty">Carregando...</div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let sb = null;
+let currentExercise = '';
+let selectedCategory = 'Peito';
+let activeFilter = 'Todos';
+let exerciseCategoryMap = {};
+
+const CATEGORIES = ['Peito','Costas','Perna','Ombro','Bíceps','Tríceps','Abdômen','Cardio','Outro'];
+
+function renderCategoryChips(){
+  const box = document.getElementById('category-chips');
+  box.innerHTML = CATEGORIES.map(cat => `
+    <div class="chip ${cat === selectedCategory ? 'active' : ''}" onclick="selectCategory('${cat}')">${cat}</div>
+  `).join('');
+}
+
+function selectCategory(cat){
+  selectedCategory = cat;
+  renderCategoryChips();
+  filterExerciseListByCategory();
+}
+
+function renderFilterChips(){
+  const box = document.getElementById('filter-chips');
+  const opts = ['Todos', ...CATEGORIES];
+  box.innerHTML = opts.map(cat => `
+    <div class="chip ${cat === activeFilter ? 'active' : ''}" onclick="setActiveFilter('${cat}')">${cat}</div>
+  `).join('');
+}
+
+function setActiveFilter(cat){
+  activeFilter = cat;
+  renderFilterChips();
+  renderToday();
+  renderHistory();
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function initSupabase(url, key){
+  sb = window.supabase.createClient(url, key);
+}
+
+function saveConfig(){
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if(!url || !key){ showToast('Preencha os dois campos'); return; }
+  if(!window.supabase){
+    showToast('Biblioteca do Supabase não carregou. Verifique sua conexão e recarregue a página.');
+    return;
+  }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  boot();
+}
+
+async function boot(){
+  const url = localStorage.getItem('sb_url');
+  const key = localStorage.getItem('sb_key');
+  if(!url || !key){
+    document.getElementById('setup-screen').style.display = 'block';
+    document.getElementById('app-screen').style.display = 'none';
+    return;
+  }
+
+  try{
+    if(!window.supabase){
+      throw new Error('Biblioteca do Supabase não carregou (verifique sua conexão)');
+    }
+    initSupabase(url, key);
+  }catch(err){
+    console.error(err);
+    document.getElementById('setup-screen').style.display = 'block';
+    document.getElementById('app-screen').style.display = 'none';
+    showToast('Erro: ' + err.message);
+    return;
+  }
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+
+  renderCategoryChips();
+  renderFilterChips();
+  resetSetsBuilder();
+
+  try{
+    await loadExerciseList();
+    await loadToday();
+    await loadHistory();
+  }catch(err){
+    console.error(err);
+    showToast('Erro ao carregar dados: ' + err.message);
+  }
+}
+
+async function loadExerciseList(){
+  const { data, error } = await sb
+    .from('workout_logs')
+    .select('exercise, category')
+    .order('created_at', { ascending:false })
+    .limit(500);
+  if(error){ console.error(error); return; }
+
+  exerciseCategoryMap = {};
+  data.forEach(r => {
+    if(!(r.exercise in exerciseCategoryMap)) exerciseCategoryMap[r.exercise] = r.category || 'Outro';
+  });
+
+  filterExerciseListByCategory();
+}
+
+function filterExerciseListByCategory(){
+  const names = Object.keys(exerciseCategoryMap).filter(n => exerciseCategoryMap[n] === selectedCategory);
+  const list = document.getElementById('exercise-list');
+  list.innerHTML = names.map(n=>`<option value="${escapeHtml(n)}">`).join('');
+}
+
+let lastSessionSets = []; // sets from the exercise's most recent session, sorted by set_number
+
+async function loadLastRef(exercise){
+  const box = document.getElementById('last-ref-box');
+  lastSessionSets = [];
+  if(!exercise){ box.innerHTML = ''; resetSetsBuilder(); return; }
+
+  const { data, error } = await sb
+    .from('workout_logs')
+    .select('*')
+    .eq('exercise', exercise)
+    .order('created_at', { ascending:false })
+    .limit(20);
+
+  if(error || !data || data.length === 0){
+    box.innerHTML = '';
+    resetSetsBuilder();
+    return;
+  }
+
+  const lastDate = new Date(data[0].created_at).toDateString();
+  lastSessionSets = data
+    .filter(r => new Date(r.created_at).toDateString() === lastDate)
+    .sort((a,b) => a.set_number - b.set_number);
+
+  const dateStr = new Date(data[0].created_at).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+  box.innerHTML = `
+    <div class="last-ref">
+      <span class="label">Última vez (${dateStr})</span>
+      <div class="chips">
+        ${lastSessionSets.map(s => `<span class="val-chip"><span class="kg">${s.weight}kg</span> × ${s.reps}</span>`).join('')}
+      </div>
+    </div>`;
+
+  resetSetsBuilder();
+}
+
+function resetSetsBuilder(){
+  const container = document.getElementById('sets-builder');
+  container.innerHTML = '';
+  const count = lastSessionSets.length > 0 ? lastSessionSets.length : 4;
+  for(let i = 0; i < count; i++){
+    const prevSet = lastSessionSets[i];
+    addSetRow(prevSet ? prevSet.weight : '', prevSet ? prevSet.reps : '', true);
+  }
+}
+
+let rowCounter = 0;
+
+function addSetRow(weightPlaceholder = '', repsPlaceholder = '', asPlaceholder = false){
+  rowCounter++;
+  const container = document.getElementById('sets-builder');
+
+  if(container.children.length === 0){
+    const labels = document.createElement('div');
+    labels.className = 'set-input-labels';
+    labels.innerHTML = `<span></span><span>Carga (kg)</span><span>Reps</span><span></span>`;
+    container.appendChild(labels);
+  }
+
+  const row = document.createElement('div');
+  row.className = 'set-input-row';
+  row.dataset.rowId = rowCounter;
+  row.innerHTML = `
+    <span class="badge">${container.querySelectorAll('.set-input-row').length + 1}</span>
+    <input type="number" inputmode="decimal" step="0.5" class="row-weight" placeholder="${asPlaceholder && weightPlaceholder ? weightPlaceholder : '0'}" ${!asPlaceholder && weightPlaceholder ? `value="${weightPlaceholder}"` : ''}>
+    <input type="number" inputmode="numeric" class="row-reps" placeholder="${asPlaceholder && repsPlaceholder ? repsPlaceholder : '0'}" ${!asPlaceholder && repsPlaceholder ? `value="${repsPlaceholder}"` : ''}>
+    <button type="button" class="row-del" onclick="removeSetRow(${rowCounter})">✕</button>
+  `;
+  container.appendChild(row);
+  renumberRows();
+}
+
+function removeSetRow(id){
+  const container = document.getElementById('sets-builder');
+  const row = container.querySelector(`[data-row-id="${id}"]`);
+  if(row) row.remove();
+  renumberRows();
+}
+
+function renumberRows(){
+  const container = document.getElementById('sets-builder');
+  const rows = container.querySelectorAll('.set-input-row');
+  rows.forEach((row, idx) => {
+    row.querySelector('.badge').textContent = idx + 1;
+    const delBtn = row.querySelector('.row-del');
+    delBtn.disabled = rows.length <= 1;
+  });
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  const exInput = document.getElementById('exercise');
+  const handleExerciseInput = ()=>{
+    currentExercise = exInput.value.trim();
+    if(exerciseCategoryMap[currentExercise] && exerciseCategoryMap[currentExercise] !== selectedCategory){
+      selectedCategory = exerciseCategoryMap[currentExercise];
+      renderCategoryChips();
+    }
+    loadLastRef(currentExercise);
+  };
+  exInput.addEventListener('change', handleExerciseInput);
+  exInput.addEventListener('blur', handleExerciseInput);
+});
+
+async function saveExercise(){
+  const exercise = document.getElementById('exercise').value.trim();
+  if(!exercise){ showToast('Digite o nome do exercício'); return; }
+
+  const rows = [...document.querySelectorAll('#sets-builder .set-input-row')];
+  const records = [];
+  rows.forEach((row, idx) => {
+    const weightInput = row.querySelector('.row-weight');
+    const repsInput = row.querySelector('.row-reps');
+    const weight = parseFloat(weightInput.value || weightInput.placeholder);
+    const reps = parseInt(repsInput.value || repsInput.placeholder);
+    if(!isNaN(weight) && !isNaN(reps) && weight > 0){
+      records.push({ exercise, category: selectedCategory, weight, reps, set_number: idx + 1 });
+    }
+  });
+
+  if(records.length === 0){ showToast('Preencha ao menos uma série com carga'); return; }
+
+  const btn = document.getElementById('add-btn');
+  btn.disabled = true;
+
+  const { error } = await sb.from('workout_logs').insert(records);
+
+  btn.disabled = false;
+
+  if(error){ console.error(error); showToast('Erro ao salvar'); return; }
+
+  showToast(`${records.length} séries salvas ✓`);
+  document.getElementById('exercise').value = '';
+  document.getElementById('last-ref-box').innerHTML = '';
+  lastSessionSets = [];
+  resetSetsBuilder();
+
+  await loadToday();
+  await loadExerciseList();
+}
+
+async function deleteSet(id){
+  const { error } = await sb.from('workout_logs').delete().eq('id', id);
+  if(error){ showToast('Erro ao apagar'); return; }
+  await loadToday();
+  await loadHistory();
+}
+
+function todayRangeISO(){
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return start.toISOString();
+}
+
+let todayData = [];
+let historyData = [];
+
+async function loadToday(){
+  const { data, error } = await sb
+    .from('workout_logs')
+    .select('*')
+    .gte('created_at', todayRangeISO())
+    .order('created_at', { ascending:true });
+
+  if(error){
+    document.getElementById('today-list').innerHTML = '<div class="empty">Erro ao carregar</div>';
+    return;
+  }
+  todayData = data || [];
+  renderToday();
+}
+
+function groupRows(rows, keyFn){
+  const order = [];
+  const map = {};
+  rows.forEach(r => {
+    const k = keyFn(r);
+    if(!map[k]){ map[k] = []; order.push(k); }
+    map[k].push(r);
+  });
+  return order.map(k => map[k]);
+}
+
+function renderToday(){
+  const container = document.getElementById('today-list');
+  const rows = activeFilter === 'Todos' ? todayData : todayData.filter(r => (r.category || 'Outro') === activeFilter);
+
+  if(rows.length === 0){
+    container.innerHTML = `<div class="empty">${todayData.length === 0 ? 'Nenhuma série registrada ainda hoje' : 'Nada nessa categoria hoje'}</div>`;
+    return;
+  }
+
+  const groups = groupRows(rows, r => r.exercise + '|' + (r.category || 'Outro'));
+
+  container.innerHTML = groups.map(group => {
+    const first = group[0];
+    const sets = [...group].sort((a,b) => a.set_number - b.set_number);
+    return `
+    <div class="exercise-block">
+      <div class="exercise-block-header">
+        <span class="exercise-block-name">${escapeHtml(first.exercise)}</span>
+        <span class="cat-tag">${escapeHtml(first.category || 'Outro')}</span>
+      </div>
+      ${sets.map(row => `
+        <div class="mini-set-row">
+          <span class="set-num">${row.set_number}</span>
+          <span class="set-detail"><span class="kg">${row.weight}kg</span> × ${row.reps}</span>
+          <button class="del-btn" onclick="deleteSet('${row.id}')">✕</button>
+        </div>
+      `).join('')}
+    </div>`;
+  }).join('');
+}
+
+async function loadHistory(){
+  const { data, error } = await sb
+    .from('workout_logs')
+    .select('*')
+    .lt('created_at', todayRangeISO())
+    .order('created_at', { ascending:false })
+    .limit(80);
+
+  if(error){
+    document.getElementById('history-list').innerHTML = '<div class="empty">Erro ao carregar</div>';
+    return;
+  }
+  historyData = data || [];
+  renderHistory();
+}
+
+function renderHistory(){
+  const container = document.getElementById('history-list');
+  const rows = activeFilter === 'Todos' ? historyData : historyData.filter(r => (r.category || 'Outro') === activeFilter);
+
+  if(rows.length === 0){
+    container.innerHTML = `<div class="empty">${historyData.length === 0 ? 'Sem histórico ainda' : 'Nada nessa categoria'}</div>`;
+    return;
+  }
+
+  const dateStrOf = r => new Date(r.created_at).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+  const groups = groupRows(rows, r => dateStrOf(r) + '|' + r.exercise + '|' + (r.category || 'Outro'));
+
+  container.innerHTML = groups.map(group => {
+    const first = group[0];
+    const sets = [...group].sort((a,b) => a.set_number - b.set_number);
+    return `
+    <div class="exercise-block">
+      <div class="exercise-block-header">
+        <span class="exercise-block-name">${escapeHtml(first.exercise)}</span>
+        <span class="cat-tag">${escapeHtml(first.category || 'Outro')}</span>
+        <span class="exercise-block-date">${dateStrOf(first)}</span>
+      </div>
+      ${sets.map(row => `
+        <div class="mini-set-row">
+          <span class="set-num">${row.set_number}</span>
+          <span class="set-detail"><span class="kg">${row.weight}kg</span> × ${row.reps}</span>
+          <button class="del-btn" onclick="deleteSet('${row.id}')">✕</button>
+        </div>
+      `).join('')}
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+boot();
+</script>
+
+</body>
+</html>
